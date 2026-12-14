@@ -8,7 +8,7 @@
   <a href="#the-feed">The feed</a> &nbsp;·&nbsp;
   <a href="#the-surge-score">Surge Score</a> &nbsp;·&nbsp;
   <a href="#launching-a-coin">Launching a coin</a> &nbsp;·&nbsp;
-  <a href="#run-it">Run it</a>
+  <a href="#the-website">The website</a>
 </p>
 
 <br>
@@ -53,22 +53,11 @@ Very large hashtags lose points, because the early part is over.
 
 <br clear="both">
 
-## Run it
+## The website
 
-```bash
-npm install
-npm run dev
-```
+FYPSurge runs in your browser, so there's nothing to install. You can watch the feed without a wallet and connect one only when you want to launch.
 
-Open `http://localhost:3000`. It starts with demo data, so you don't need any keys.
-
-<details>
-<summary><b>Use real TikTok data</b></summary>
-<br>
-
-Copy `.env.example` to `.env.local`, add your [EnsembleData](https://ensembledata.com) key as `ENSEMBLE_TOKEN`, set `ENSEMBLE_UNITS` to your plan's daily units, and restart. [How the data works](docs/tiktok-data.md)
-
-</details>
+The site isn't online yet. The link will be here at launch.
 
 <details>
 <summary><b>Find your way around the code</b></summary>
@@ -81,16 +70,6 @@ Copy `.env.example` to `.env.local`, add your [EnsembleData](https://ensembledat
 | Live feed | [`src/lib/engine.ts`](src/lib/engine.ts) |
 | Building a launch | [`src/lib/vamp.ts`](src/lib/vamp.ts) |
 | Review and signing | [`src/components/Ticket.tsx`](src/components/Ticket.tsx) |
-
-Checks: `npm test`, `npm run typecheck`, `npm run build`
-
-</details>
-
-<details>
-<summary><b>Put it online</b></summary>
-<br>
-
-It needs one always-on Node server. [`render.yaml`](render.yaml) sets it up on Render. Set `DATABASE_URL` to use Postgres instead of the embedded database.
 
 </details>
 
