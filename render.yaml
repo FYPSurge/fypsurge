@@ -8,6 +8,8 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /
+    domains:
+      - fypsurge.fun
     envVars:
       - key: NODE_VERSION
         value: "24"
@@ -22,6 +24,8 @@ services:
       - key: DATABASE_URL # free Neon or Supabase Postgres; without it real data resets whenever the free server sleeps
         sync: false
       - key: PINATA_JWT
+        sync: false
+      - key: PINATA_GATEWAY # your own https://….mypinata.cloud address, or coin pictures may not load
         sync: false
       - key: POLLINATIONS_TOKEN
         sync: false

@@ -6,8 +6,10 @@ import './globals.css';
 const ui = Geist({ subsets: ['latin'], variable: '--ui' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://fypsurge.fun'),
   title: 'FYPSurge | Be early to every hashtag',
   description: 'Every hashtag blowing up on TikTok, live. Launch the coin before anyone else does.',
+  twitter: { card: 'summary_large_image' }, // the picture is opengraph-image.jpg
 };
 export const viewport: Viewport = { themeColor: '#000000', colorScheme: 'dark light' };
 
