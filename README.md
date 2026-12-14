@@ -57,7 +57,7 @@ Very large hashtags lose points, because the early part is over.
 
 FYPSurge runs in your browser, so there's nothing to install. You can watch the feed without a wallet and connect one only when you want to launch.
 
-The site isn't online yet. The link will be here at launch.
+**[Open fypsurge.fun](https://fypsurge.fun)** (showing demo data for now)
 
 <details>
 <summary><b>Find your way around the code</b></summary>
