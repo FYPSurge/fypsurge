@@ -9,7 +9,7 @@ import { Comet, Icon, fit } from './bits.tsx';
 export const coinLine = (t: Trend) => !t.coins ? 'Checking for coins' : t.coins.length ? `${t.coins.length} coin${t.coins.length > 1 ? 's' : ''} already out` : 'No coin found';
 export const noCoin = (t: Trend) => t.coins ? 'Nothing matching on DexScreener, which includes pump.fun. Brand new coins can take a few minutes to show.' : 'This takes a few seconds.';
 export const Stats = ({ t }: { t: Trend }) => <dl className="st">
-  <div><dt>Growth</dt><dd className={t.growth >= 0 ? 'pos' : 'neg'}>{pct(t.growth)}</dd></div><div><dt>Videos</dt><dd>{fmt(t.videos)}</dd></div><div><dt>Creators</dt><dd>{fmt(t.creators)}</dd></div></dl>;
+  {t.tier ? <div><dt>Growth</dt><dd className={t.growth >= 0 ? 'pos' : 'neg'}>{pct(t.growth)}</dd></div> : <div><dt>Views</dt><dd>{fmt(t.views)}</dd></div>}<div><dt>{t.videos === 1 ? 'Video' : 'Videos'}</dt><dd>{fmt(t.videos)}</dd></div><div><dt>{t.creators === 1 ? 'Creator' : 'Creators'}</dt><dd>{fmt(t.creators)}</dd></div></dl>;
 export const Coins = ({ t }: { t: Trend }) => <ul className="coins">{t.coins?.slice(0, 4).map(c => <li key={c.id ?? c.ticker}>{c.image ? <img src={c.image} alt="" loading="lazy" /> : <i />}
   <div><b>{c.name}</b><span className="small mid">${c.ticker}, {c.age} old</span></div><div className="r">{c.mcap}<br /><span className="small mid">{c.liq === 'curve' ? 'on the curve' : `${c.liq} liq`}</span></div></li>)}</ul>;
 

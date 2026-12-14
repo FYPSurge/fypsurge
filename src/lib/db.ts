@@ -49,7 +49,7 @@ export async function openDb(demo: boolean) {
     },
     /** Readings from the last two days, so a restart does not reset the scores and a day without lookups still shows the last ones. */
     async recent() {
-      const { rows } = await query(`select t.tag, t.first_seen, t.clips, json_agg(json_build_object('at', extract(epoch from s.at) * 1000, 'videos', s.videos, 'creators', s.creators) order by s.at) points
+      const { rows } = await query(`select t.tag, t.first_seen, t.clips, json_agg(json_build_object('at', extract(epoch from s.at) * 1000, 'videos', s.videos, 'creators', s.creators, 'views', s.views) order by s.at) points
         from trends t join snapshots s using (tag) where s.at > now() - interval '48 hours' group by t.tag`);
       return rows.map(r => ({ tag: r.tag as string, firstSeen: +new Date(r.first_seen), clips: (r.clips ?? []) as Clip[], points: r.points as Point[] }));
     },

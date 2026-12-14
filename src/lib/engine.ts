@@ -32,7 +32,7 @@ async function start() {
   const take = (s: Sample) => {
     const t = get(s.tag, s.born ?? s.at);
     t.firstSeen = Math.min(t.firstSeen, s.born ?? s.at);
-    t.points.push({ at: s.at, videos: s.videos, creators: s.creators });
+    t.points.push({ at: s.at, videos: s.videos, creators: s.creators, views: s.views });
     while (t.points[0].at < s.at - KEEP_MS) t.points.shift();
     t.clips = s.clips; if (s.coins) t.coins = s.coins;
   };
@@ -46,11 +46,13 @@ async function start() {
   };
   const publish = () => {
     // Hashtags that are taking off first, newest crossing on top. With real data the new ones still being watched follow, best score first.
+    const top = new Set<string>(); // hashtags from the same top video are one story: only the best placed one is shown
     const trends = [...live].filter(([, t]) => source.demo ? t.enteredAt : t.tier || t.firstSeen > Date.now() - NEW_MS)
-      .sort(([, a], [, b]) => source.demo ? b.enteredAt - a.enteredAt : +!!b.tier - +!!a.tier || (a.tier ? b.enteredAt - a.enteredAt : b.score - a.score)).slice(0, 50).map(([tag, t]) => {
+      .sort(([, a], [, b]) => source.demo ? b.enteredAt - a.enteredAt : +!!b.tier - +!!a.tier || (a.tier ? b.enteredAt - a.enteredAt : b.score - a.score))
+      .filter(([, t]) => { const id = t.clips[0]?.id; return !id || !top.has(id) && top.add(id); }).slice(0, 50).map(([tag, t]) => {
       const last = t.points[t.points.length - 1];
       return {
-        tag, score: t.score, tier: t.tier, growth: growth(t.points), perHour: Math.round(posts(t.points, 60)), videos: last.videos, creators: last.creators,
+        tag, score: t.score, tier: t.tier, growth: growth(t.points), perHour: Math.round(posts(t.points, 60)), videos: last.videos, creators: last.creators, views: last.views ?? 0,
         ageMin: Math.round((last.at - t.firstSeen) / 60_000), readAt: last.at, enteredAt: t.enteredAt || t.points[0].at, series: series(t.points), clips: t.clips, coins: t.coins,
       };
     });

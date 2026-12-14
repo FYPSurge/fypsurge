@@ -1,7 +1,7 @@
 /** `src` is a licensed video file (demo). `id` is a TikTok post: we show its cover (`moving` is TikTok's own short preview of it) and link to it. */
 export type Clip = { src?: string; id?: string; poster: string; moving?: string; focus: number; by: string; views: number };
 export type Coin = { id?: string; name: string; ticker: string; age: string; mcap: string; liq: string; image: string };
-export type Point = { at: number; videos: number; creators: number };
+export type Point = { at: number; videos: number; creators: number; views?: number };
 export type Tier = 0 | 1 | 2 | 3;
 export const TIERS = ['Watching', 'Heating', 'Surging', 'Exploding'] as const;
 
@@ -29,7 +29,7 @@ export interface TrendSource {
 
 /** What the browser receives for each hashtag. */
 export type Trend = {
-  tag: string; score: number; tier: Tier; growth: number; perHour: number; videos: number; creators: number;
+  tag: string; score: number; tier: Tier; growth: number; perHour: number; videos: number; creators: number; views: number;
   ageMin: number; enteredAt: number; series: number[]; clips: Clip[];
   readAt: number; coins: Coin[] | null; // null: not checked yet
 };
