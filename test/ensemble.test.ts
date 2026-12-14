@@ -55,7 +55,7 @@ test('hashtag ids give the creation day, and old hashtags cost no lookup', () =>
   const found = candidates([by('a', ['tesla', '3702'], ['teslatok', '1658490190488578'], ['lastyear', id(300)], ['newfrog', id(2)]), by('b', ['newfrog', id(2)]), by('b', ['newfrog', id(2)])], NOW);
   assert.deepEqual([...found.keys()], ['newfrog']); assert.equal(found.get('newfrog')!.by.size, 2);
 });
-test('spends lookups only on hashtags that several people use, and re-checks a slow one once', async () => {
+test('looks first at hashtags several people use, gives one look in four to any new one, and re-checks a slow one once', async () => {
   const real = globalThis.fetch, asked: string[] = [], p = (uid: string, tag: string, play_count: number) => ({ aweme_info: { create_time: Date.now() / 1000 - 60, author: { uid }, statistics: { play_count }, text_extra: [{ hashtag_name: tag }] } });
   globalThis.fetch = (async (u: string) => {
     const url = new URL(u), q = url.searchParams;
@@ -66,7 +66,7 @@ test('spends lookups only on hashtags that several people use, and re-checks a s
   try {
     const s = ensembleSource('k'.repeat(16)), old = [{ tag: 'olddud', at: 0, score: 10 }];
     for (let i = 0; i < 7; i++) await s.poll(old);
-    assert.deepEqual(asked, ['search 2', 'shared', 'olddud', 'search 1', 'search 2', 'search 1', 'search 2']); // never 'onehit', used by one person
+    assert.deepEqual(asked, ['search 2', 'shared', 'olddud', 'onehit', 'search 1', 'search 2', 'search 1']);
     asked.length = 0; for (let i = 7; i < 11; i++) await s.poll([{ tag: 'riser', at: 0, score: 55 }]);
     for (let i = 11; i < 15; i++) await s.poll([{ tag: 'riser', at: 0, score: 55 }]);
     assert.equal(asked.filter(a => a === 'riser').length, 2); // a fast one is checked again and again

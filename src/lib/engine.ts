@@ -9,7 +9,7 @@ import { NETWORK } from './network.ts';
 // Polls the source, stores every reading, scores it and tells every open page.
 // ponytail: one process holds live state and fan-out; add Redis pub/sub if it ever runs on more than one server.
 
-const KEEP_MS = 12 * 3600_000 + 5 * 60_000, SHOW_MS = 48 * 3600_000; // scores use 12 hours; a hashtag stays on screen for 2 days after its last check
+const KEEP_MS = 12 * 3600_000 + 5 * 60_000, SHOW_MS = 48 * 3600_000, NEW_MS = 30 * 24 * 3600_000; // scores use 12 hours; a hashtag stays on screen for 2 days after its last check
 type Live = { points: Point[]; firstSeen: number; clips: Clip[]; coins: Coin[] | null; coinsAt: number; score: number; tier: Tier; peak: Tier; enteredAt: number };
 
 /** Real TikTok data as soon as there is a key, the demo until then. */
@@ -45,8 +45,9 @@ async function start() {
     }
   };
   const publish = () => {
-    // Only hashtags that are taking off, newest crossing on top. The ones still being watched stay off the page (owner's decision, 14 Dec).
-    const trends = [...live].filter(([, t]) => t.enteredAt && (t.tier || source.demo)).sort(([, a], [, b]) => b.enteredAt - a.enteredAt).slice(0, 50).map(([tag, t]) => {
+    // Hashtags that are taking off first, newest crossing on top. With real data the new ones still being watched follow, best score first.
+    const trends = [...live].filter(([, t]) => source.demo ? t.enteredAt : t.tier || t.firstSeen > Date.now() - NEW_MS)
+      .sort(([, a], [, b]) => source.demo ? b.enteredAt - a.enteredAt : +!!b.tier - +!!a.tier || (a.tier ? b.enteredAt - a.enteredAt : b.score - a.score)).slice(0, 50).map(([tag, t]) => {
       const last = t.points[t.points.length - 1];
       return {
         tag, score: t.score, tier: t.tier, growth: growth(t.points), perHour: Math.round(posts(t.points, 60)), videos: last.videos, creators: last.creators,
