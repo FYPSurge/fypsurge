@@ -1,0 +1,29 @@
+# Render blueprint: Dashboard > New > Blueprint, pick this repo. Free plan: sleeps after 15 idle minutes, ~1 minute to wake.
+# Keys marked sync: false are typed into Render's dashboard, never into this file.
+services:
+  - type: web
+    name: fypsurge
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VAMP_NETWORK
+        value: devnet
+      - key: ENSEMBLE_UNITS
+        value: "50"
+      - key: ENSEMBLE_TOKEN
+        sync: false
+      - key: LAUNCH_AT
+        sync: false
+      - key: DATABASE_URL # free Neon or Supabase Postgres; without it real data resets whenever the free server sleeps
+        sync: false
+      - key: PINATA_JWT
+        sync: false
+      - key: POLLINATIONS_TOKEN
+        sync: false
+      - key: SOLANA_RPC
+        sync: false
