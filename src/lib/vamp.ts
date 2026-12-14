@@ -32,7 +32,7 @@ const link = (s: string) => { if (!s) return ''; try { const u = new URL(s); ret
 export async function parseVamp(f: FormData): Promise<{ ok: true; v: Vamp } | { ok: false; error: string }> {
   const str = (k: string) => { const v = f.get(k); return typeof v === 'string' ? v.trim() : ''; };
   const name = str('name'), ticker = str('ticker'), description = str('description'), buy = str('devBuy');
-  if (!name || [...name].length > 32 || /[\u0000-\u001f]/.test(name)) return { ok: false, error: 'The name must be 1 to 32 characters.' };
+  if (!name || Buffer.byteLength(name) > 32 || /[\u0000-\u001f]/.test(name)) return { ok: false, error: 'The name must be 1 to 32 letters. An emoji counts as 4 or more, an accented letter as 2.' }; // Pump.fun counts bytes
   if (!/^[A-Z0-9]{1,10}$/.test(ticker)) return { ok: false, error: 'The ticker must be 1 to 10 capital letters or digits.' };
   if ([...description].length > 280) return { ok: false, error: 'The description can be at most 280 characters.' };
   const twitter = link(str('twitter')), telegram = link(str('telegram')), website = link(str('website'));
@@ -73,22 +73,23 @@ export async function readCapped(req: Request, max: number): Promise<FormData | 
   return new Response(new Blob(parts as BlobPart[]), { headers: { 'content-type': req.headers.get('content-type') ?? '' } }).formData();
 }
 
-async function pin(jwt: string, file: Blob, name: string) {
+async function pin(jwt: string, file: Blob, name: string, gateway = 'https://ipfs.io') {
   const f = new FormData(); f.append('network', 'public'); f.append('file', file, name);
   const r = await fetch('https://uploads.pinata.cloud/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${jwt}` }, body: f, signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`Pinata upload failed (${r.status})`);
   const cid = (await r.json())?.data?.cid;
   if (typeof cid !== 'string') throw new Error('Pinata gave no address');
-  return `${process.env.PINATA_GATEWAY || 'https://ipfs.io'}/ipfs/${cid}`;
+  return `${gateway}/ipfs/${cid}`;
 }
 
 /** Stores the image and the coin details on IPFS. On devnet without a key, a placeholder address. */
 export async function metadataUri(v: Vamp) {
   const jwt = process.env.PINATA_JWT?.trim();
   if (!jwt) { if (NETWORK === 'devnet') return DEVNET_URI; throw new Error('PINATA_JWT is not set'); }
-  const image = await pin(jwt, new Blob([v.image.bytes as BlobPart], { type: v.image.type }), `${v.ticker}.${v.image.type.split('/')[1]}`);
+  const image = await pin(jwt, new Blob([v.image.bytes as BlobPart], { type: v.image.type }), `${v.ticker}.${v.image.type.split('/')[1]}`, process.env.PINATA_GATEWAY || undefined);
   const meta = { name: v.name, symbol: v.ticker, description: v.description, image, showName: true,
     ...(v.twitter && { twitter: v.twitter }), ...(v.telegram && { telegram: v.telegram }), ...(v.website && { website: v.website }) };
+  // This address goes into the transaction. With a dev buy and a full-length name that is 1,230 of Solana's 1,232 bytes, so no longer gateway fits. The image's address is inside the file, so it can be any length.
   return pin(jwt, new Blob([JSON.stringify(meta)], { type: 'application/json' }), 'metadata.json');
 }
 

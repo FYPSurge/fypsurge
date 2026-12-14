@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Keypair, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction, type PublicKey } from '@solana/web3.js';
 import { PUMP_PROGRAM_ID } from '@pump-fun/pump-sdk';
-import { checkSigned, limited, parseVamp, sniff } from '../src/lib/vamp.ts';
+import { checkSigned, limited, metadataUri, parseVamp, sniff } from '../src/lib/vamp.ts';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 function form(over: Record<string, string | Blob> = {}) {
@@ -20,7 +20,7 @@ test('a good launch parses, dev buy in exact lamports', async () => {
 
 test('bad input is refused', async () => {
   const k = Keypair.generate().publicKey.toBase58();
-  for (const over of [{ name: '' }, { name: 'x'.repeat(33) }, { ticker: 'sigma' }, { ticker: 'TOOLONGTICKER' }, { devBuy: '85.1' }, { devBuy: '-1' },
+  for (const over of [{ name: '' }, { name: 'x'.repeat(33) }, { name: '🐸'.repeat(9) }, { ticker: 'sigma' }, { ticker: 'TOOLONGTICKER' }, { devBuy: '85.1' }, { devBuy: '-1' },
     { devBuy: '1e3' }, { devBuy: '0.0000000001' }, { user: 'nope' }, { user: k, mint: k }, { twitter: 'javascript:alert(1)' }, { website: 'http://x.com' },
     { image: new Blob(['<svg/>']) }, { image: new Blob([]) }, { description: 'x'.repeat(281) }] as Record<string, string | Blob>[])
     assert.equal((await parseVamp(form(over))).ok, false, JSON.stringify(Object.keys(over)));
@@ -30,6 +30,17 @@ test('images are judged by their bytes', () => {
   assert.equal(sniff(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
   assert.equal(sniff(new TextEncoder().encode('RIFF\0\0\0\0WEBP')), 'image/webp');
   assert.equal(sniff(new TextEncoder().encode('<svg>')), null);
+});
+
+test('the address in the transaction stays short, the picture uses our own gateway', async () => {
+  const real = globalThis.fetch, env = { ...process.env }, sent: File[] = [], cid = 'bafkreih' + 'a'.repeat(51);
+  process.env.PINATA_JWT = 'x'; process.env.PINATA_GATEWAY = 'https://amethyst-passive-raccoon-123.mypinata.cloud';
+  globalThis.fetch = (async (_: string, o: { body: FormData }) => { sent.push(o.body.get('file') as File); return Response.json({ data: { cid } }); }) as unknown as typeof fetch;
+  try {
+    const r = await parseVamp(form()); assert.ok(r.ok);
+    assert.equal(await metadataUri(r.v), `https://ipfs.io/ipfs/${cid}`);
+    assert.equal(JSON.parse(await sent[1].text()).image, `https://amethyst-passive-raccoon-123.mypinata.cloud/ipfs/${cid}`);
+  } finally { globalThis.fetch = real; process.env = env; }
 });
 
 test('rate limit lets 5 through per minute, then resets', () => {
