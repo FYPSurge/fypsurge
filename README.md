@@ -57,7 +57,7 @@ Very large hashtags lose points, because the early part is over.
 
 FYPSurge runs in your browser, so there's nothing to install. You can watch the feed without a wallet and connect one only when you want to launch.
 
-**[Open fypsurge.fun](https://fypsurge.fun)** (showing demo data for now)
+**[Open fypsurge.fun](https://fypsurge.fun)**
 
 <details>
 <summary><b>Find your way around the code</b></summary>
@@ -75,4 +75,4 @@ FYPSurge runs in your browser, so there's nothing to install. You can watch the 
 
 <br>
 
-<p align="center">In testing on Solana devnet. Not affiliated with TikTok or Pump.fun.</p>
+<p align="center">Launches use real SOL. Meme coins can go to zero, and nothing here is financial advice. Not affiliated with TikTok or Pump.fun.</p>

@@ -75,6 +75,7 @@ export function Landing({ initial }: { initial: Feed }) {
     return lead ? [lead, ...hot.filter(t => t !== lead)].map(t => t.tag) : [];
   });
   const by = new Map([...initial.trends, ...feed.trends].map(t => [t.tag, t])), cast = tags.map(t => by.get(t)!);
+  const rising = cast.filter(t => t.tier); // hashtags that are only being watched are not blowing up
   const enter = () => router.push('/app');
   const cta = <div className="cta">{address ? <Link className="btn" href="/app">Open the feed<Bars /></Link>
     : <><button className="btn" onClick={() => setLogin(true)}>Connect wallet<Bars /></button><Link className="btn alt" href="/app">Watch the feed<Bars /></Link></>}</div>;
@@ -82,7 +83,7 @@ export function Landing({ initial }: { initial: Feed }) {
   return <div className="land">
     <Hero cast={cast.slice(0, 4)}>{cta}</Hero>
     <main>
-      {cast.length > 0 && <Rows trends={cast.slice(0, 6)} />}
+      {rising.length > 0 && <Rows trends={rising.slice(0, 6)} />}
       <HeadStart />
       <section className="keys"><h2 className="huge">Your wallet signs. We never hold your keys.</h2>
         <p className="wide">Phantom, Solflare or Backpack. Every launch opens in your own wallet for you to approve or reject. We never ask for a seed phrase, and we can’t move your funds.</p></section>
