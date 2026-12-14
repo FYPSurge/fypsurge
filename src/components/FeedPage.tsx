@@ -70,7 +70,7 @@ export function FeedPage({ initial }: { initial: Feed }) {
   return <>
     <header className="top"><Link href="/" aria-label="FYPSurge home"><Logo /></Link>
       <label className="find"><Icon name="search" /><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search hashtags or tickers" aria-label="Search hashtags or tickers" /></label>
-      <p className={`live ${online && !paused && !(feed.restUntil > Date.now()) ? '' : 'stale'}`} role="status" suppressHydrationWarning title={feed.restUntil > Date.now() ? "Today's TikTok lookups are used up. The numbers below are from the last check." : undefined}><i />{paused ? 'Paused' : !online ? 'Reconnecting' : feed.demo ? 'Live, demo data' : feed.restUntil > Date.now() ? `Back at ${new Date(feed.restUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Live'}</p>
+      <p className={`live ${online && !paused && !(feed.restUntil > Date.now()) ? '' : 'stale'}`} role="status" suppressHydrationWarning title={feed.restUntil > Date.now() ? "Today's TikTok lookups are used up. The numbers below are from the last check." : undefined}><i />{paused ? 'Paused' : !online ? 'Reconnecting' : feed.demo ? 'Live, demo data' : feed.restUntil > Date.now() ? `Back at ${new Date(feed.restUntil).toISOString().slice(11, 16)} UTC` : 'Live'}</p>
       <p className="stats" aria-label="Site activity">
         <span className="chip"><i className="pulse" aria-hidden="true" /><b key={`o${feed.online}`}>{fmt(feed.online ?? 0)}</b><em>watching</em></span>
         <span className="chip"><Icon name="coin" /><b key={`l${feed.launched}`}>{fmt(feed.launched ?? 0)}</b><em>{feed.launched === 1 ? 'coin launched' : 'coins launched'}</em></span>
@@ -82,7 +82,7 @@ export function FeedPage({ initial }: { initial: Feed }) {
     </header>
     <main className="page"><h1 className="sr">Live hashtags</h1>
       <div className="feed" ref={list}>{shown.map(t => <Card key={t.tag} t={t} play={!paused} onVamp={() => { setPicked(t.tag); setOpen(true); }} />)}</div>
-      {!shown.length && <p className="none"><b>{terms.length ? 'No hashtags match' : 'Nothing is surging right now'}</b>{terms.length ? 'Try a shorter search.' : 'New hashtags appear here the moment they take off.'}</p>}
+      {!shown.length && <p className="none"><b>{terms.length ? 'No hashtags match' : 'Nothing is surging right now'}</b>{terms.length ? 'Try a shorter search.' : feed.restUntil > Date.now() ? `Today's TikTok checks are used up. New hashtags start arriving after ${new Date(feed.restUntil).toISOString().slice(11, 16)} UTC.` : 'New hashtags appear here the moment they take off.'}</p>}
     </main>
     {fresh.length > 0 && !open && <button className="new" onClick={() => { reveal(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }}>Show {fresh.length} new</button>}
     {current && <Ticket key={current.tag} trend={current} open={open} onClose={close} onLogin={() => setLogin(true)} />}
