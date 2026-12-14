@@ -55,7 +55,7 @@ test('hashtag ids give the creation day, and old hashtags cost no lookup', () =>
   const found = candidates([by('a', ['tesla', '3702'], ['teslatok', '1658490190488578'], ['lastyear', id(300)], ['newfrog', id(2)]), by('b', ['newfrog', id(2)]), by('b', ['newfrog', id(2)])], NOW);
   assert.deepEqual([...found.keys()], ['newfrog']); assert.equal(found.get('newfrog')!.by.size, 2);
 });
-test('searches both ways, looks first at what most people use, and searches again rather than re-checking old finds', async () => {
+test('spends lookups only on hashtags that several people use, and re-checks a slow one once', async () => {
   const real = globalThis.fetch, asked: string[] = [], p = (uid: string, tag: string, play_count: number) => ({ aweme_info: { create_time: Date.now() / 1000 - 60, author: { uid }, statistics: { play_count }, text_extra: [{ hashtag_name: tag }] } });
   globalThis.fetch = (async (u: string) => {
     const url = new URL(u), q = url.searchParams;
@@ -65,8 +65,11 @@ test('searches both ways, looks first at what most people use, and searches agai
   }) as typeof fetch;
   try {
     const s = ensembleSource('k'.repeat(16)), old = [{ tag: 'olddud', at: 0, score: 10 }];
-    for (let i = 0; i < 6; i++) await s.poll(old);
-    assert.deepEqual(asked, ['search 2', 'shared', 'olddud', 'onehit', 'search 1', 'search 2']);
+    for (let i = 0; i < 7; i++) await s.poll(old);
+    assert.deepEqual(asked, ['search 2', 'shared', 'olddud', 'search 1', 'search 2', 'search 1', 'search 2']); // never 'onehit', used by one person
+    asked.length = 0; for (let i = 7; i < 11; i++) await s.poll([{ tag: 'riser', at: 0, score: 55 }]);
+    for (let i = 11; i < 15; i++) await s.poll([{ tag: 'riser', at: 0, score: 55 }]);
+    assert.equal(asked.filter(a => a === 'riser').length, 2); // a fast one is checked again and again
   } finally { globalThis.fetch = real; }
 });
 test('units: searches, looks, paces itself, and stops when they run out', async () => {
@@ -76,7 +79,7 @@ test('units: searches, looks, paces itself, and stops when they run out', async 
     if (url.pathname.endsWith('get-used-units')) return Response.json({ data: { tiktok: used } });
     if (out) return Response.json({ detail: 'x' }, { status: 495 });
     used++; asked.push(url.pathname.split('/').slice(-2).join('/'));
-    return Response.json({ data: url.pathname.endsWith('search') ? { data: [{ aweme_info: { create_time: Date.now() / 1000 - 60, statistics: { play_count: 9 }, text_extra: [{ hashtag_name: 'tinytrend' }] } }] } : { video_count: 3, posts: [] } });
+    return Response.json({ data: url.pathname.endsWith('search') ? { data: ['a', 'b'].map(uid => ({ aweme_info: { create_time: Date.now() / 1000 - 60, author: { uid }, statistics: { play_count: 9 }, text_extra: [{ hashtag_name: 'tinytrend' }] } })) } : { video_count: 3, posts: [] } });
   }) as typeof fetch;
   try {
     const s = ensembleSource('k'.repeat(16), 5000);

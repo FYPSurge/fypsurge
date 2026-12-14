@@ -14,6 +14,7 @@ const PROBLEM: Record<number, string> = {
   491: 'EnsembleData does not know this key. Check ENSEMBLE_TOKEN in .env.local.', 492: 'Confirm your email address with EnsembleData first.',
   493: 'The EnsembleData plan or trial has ended.', 495: 'All EnsembleData units for today are used. Polling continues after midnight UTC.',
 };
+const PEOPLE = 2, PROMISING = 40; // a lookup needs this many different people using the hashtag; below this score a hashtag is re-checked only once
 const HOUR = 3600_000, NEW_FOR = 30 * 24 * HOUR, STEP = 5 * 60_000, PAGE_POSTS = 180; // cursors 0 to 180 are ten pages, which is what one unit buys
 
 export const usable = (tag: string) => /^[a-z0-9_]{2,30}$/.test(tag) && !/^\d{3,}$/.test(tag) && !COMMON.test(tag) && !GRIM.test(tag);
@@ -72,7 +73,7 @@ export function readings(tag: string, d: any, now: number, since = 0): Sample[] 
 }
 
 export function ensembleSource(token: string, unitsPerDay = 50): TrendSource {
-  const queue = new Map<string, Found>(), seen = new Map<string, number>();
+  const queue = new Map<string, Found>(), seen = new Map<string, number>(), rechecked = new Set<string>();
   const slots = Math.max(3, Math.round(unitsPerDay / 4 / 96)); // how many hashtags a quarter of the units can re-check every 15 minutes
   const small = unitsPerDay <= 200; // the free plan: about two lively hours a day beat one lookup every half hour
   let turn = 0, searched = 0;
@@ -113,10 +114,10 @@ export function ensembleSource(token: string, unitsPerDay = 50): TrendSource {
       const now = Date.now(), known = new Map(watching.map(w => [w.tag, w.at]));
       for (const [tag, at] of seen) if (at < now - 12 * HOUR) seen.delete(tag);
       for (const tag of queue.keys()) if (seen.has(tag) || known.has(tag)) queue.delete(tag);
-      const due = watching.filter(w => w.at < now - 10 * 60_000).sort((a, b) => b.score - a.score).slice(0, slots).sort((a, b) => a.at - b.at)[0];
-      const next = [...queue].sort(([, a], [, b]) => b.by.size - a.by.size || b.speed - a.speed)[0]?.[0], step = turn++ % 4;
+      const due = watching.filter(w => w.at < now - 10 * 60_000 && (w.score >= PROMISING || !rechecked.has(w.tag))).sort((a, b) => b.score - a.score).slice(0, slots).sort((a, b) => a.at - b.at)[0];
+      const next = [...queue].filter(([, f]) => f.by.size >= PEOPLE).sort(([, a], [, b]) => b.by.size - a.by.size || b.speed - a.speed)[0]?.[0], step = turn++ % 4;
       try {
-        if (due && step === 2) return await look(due.tag, due.at);
+        if (due && step === 2) { rechecked.add(due.tag); return await look(due.tag, due.at); }
         return step === 0 || !next ? await search() : await look(next);
       } finally { source.everyMs = await pace().catch(() => 10 * 60_000); }
     },

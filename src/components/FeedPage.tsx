@@ -58,7 +58,8 @@ export function FeedPage({ initial }: { initial: Feed }) {
   const by = new Map(feed.trends.map(t => [t.tag, t]));
   const terms = q.toLowerCase().split(',').map(s => s.trim().replace(/^[#$]/, '')).filter(Boolean);
   const shown = order.map(o => by.get(o.tag)).filter((t): t is Trend => !!t && (!terms.length || terms.some(s => t.tag.includes(s) || t.coins?.some(c => `${c.ticker} ${c.name}`.toLowerCase().includes(s)))));
-  const current = picked ? by.get(picked) : undefined;
+  const last = useRef<Trend>(undefined), current = picked ? by.get(picked) ?? (last.current?.tag === picked ? last.current : undefined) : undefined;
+  useEffect(() => { last.current = current; }); // an open launch stays open when its hashtag cools down and leaves the feed
 
   function theme() {
     const light = document.documentElement.classList.toggle('light');

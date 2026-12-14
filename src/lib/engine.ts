@@ -45,8 +45,8 @@ async function start() {
     }
   };
   const publish = () => {
-    // Trending hashtags first, newest crossing on top. With real data the hashtags still being watched follow, best score first, so the page is never empty while it learns.
-    const trends = [...live].filter(([, t]) => t.enteredAt || !source.demo).sort(([, a], [, b]) => b.enteredAt - a.enteredAt || b.score - a.score).slice(0, 50).map(([tag, t]) => {
+    // Only hashtags that are taking off, newest crossing on top. The ones still being watched stay off the page (owner's decision, 14 Dec).
+    const trends = [...live].filter(([, t]) => t.enteredAt && (t.tier || source.demo)).sort(([, a], [, b]) => b.enteredAt - a.enteredAt).slice(0, 50).map(([tag, t]) => {
       const last = t.points[t.points.length - 1];
       return {
         tag, score: t.score, tier: t.tier, growth: growth(t.points), perHour: Math.round(posts(t.points, 60)), videos: last.videos, creators: last.creators,
